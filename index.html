@@ -1,0 +1,1119 @@
+```react
+import React, { useMemo, useState } from 'react';
+import {
+  Wine,
+  Search,
+  FileText,
+  MessageSquare,
+  Send,
+  SlidersHorizontal,
+  ArrowUpRight,
+  Check,
+  Copy,
+  MapPin,
+  Clock,
+  ShieldCheck,
+  Code2,
+  X,
+  ChevronRight,
+  Sparkles,
+  BookOpen,
+  Layers,
+  Menu,
+  Building2,
+  AlertCircle,
+} from 'lucide-react';
+
+// ============================================================================
+// DATASET ILLUSTRATIVO (MOCK DATA IN ITALIANO)
+// ============================================================================
+
+const LIVE_PREVIEW_WINES = [
+  {
+    id: 'barolo-monfortino',
+    name: 'Giacomo Conterno · Barolo Riserva Monfortino',
+    region: 'Piemonte, Italia',
+    vintage: '2018',
+    format: '750 ml',
+    lwin: '1014209-2018-750',
+    avgMarket: 980,
+    listPrice: 910,
+    bestRetail: 835,
+    source: 'Enoteca Torino Centro',
+    confidence: 99.2,
+  },
+  {
+    id: 'sassicaia-2021',
+    name: 'Tenuta San Guido · Bolgheri Sassicaia',
+    region: 'Toscana, Italia',
+    vintage: '2021',
+    format: '750 ml',
+    lwin: '1012881-2021-750',
+    avgMarket: 315,
+    listPrice: 298,
+    bestRetail: 264,
+    source: 'Nordic Duty-Free Hub',
+    confidence: 97.8,
+  },
+  {
+    id: 'dom-perignon-2013',
+    name: 'Moët & Chandon · Dom Pérignon Brut',
+    region: 'Champagne, Francia',
+    vintage: '2013',
+    format: '1500 ml (Magnum)',
+    lwin: '1011402-2013-1500',
+    avgMarket: 640,
+    listPrice: 615,
+    bestRetail: 568,
+    source: 'Asta Stoccolma Lot #42',
+    confidence: 98.6,
+  },
+];
+
+const MARKET_ROWS = [
+  {
+    id: 'w1',
+    wine: 'Bruno Giacosa · Barolo Falletto Vigna Le Rocche',
+    producer: 'Piemonte',
+    vintage: '2019',
+    format: '750 ml',
+    lwin: '1013940-2019-750',
+    channel: 'Italia',
+    avgPrice: 340,
+    bestRetail: 292,
+    retailer: 'Cantina Subalpina (TO)',
+    marginPct: 14.1,
+    vsListPct: -6.4,
+    status: 'Disponibile',
+    qty: 18,
+  },
+  {
+    id: 'w2',
+    wine: 'Masseto · Toscana IGT',
+    producer: 'Toscana',
+    vintage: '2020',
+    format: '750 ml',
+    lwin: '1015012-2020-750',
+    channel: 'Enoteche',
+    avgPrice: 790,
+    bestRetail: 715,
+    retailer: 'Enoteca Brera (MI)',
+    marginPct: 9.5,
+    vsListPct: -3.2,
+    status: 'Allocazione Limitata',
+    qty: 6,
+  },
+  {
+    id: 'w3',
+    wine: 'Egon Müller · Scharzhofberger Riesling Kabinett',
+    producer: 'Mosella',
+    vintage: '2022',
+    format: '750 ml',
+    lwin: '1018821-2022-750',
+    channel: 'Nordics',
+    avgPrice: 128,
+    bestRetail: 104,
+    retailer: 'Copenhagen Bonded Vault',
+    marginPct: 18.8,
+    vsListPct: -11.0,
+    status: 'Disponibile',
+    qty: 42,
+  },
+  {
+    id: 'w4',
+    wine: 'Gaja · Barbaresco DOCG',
+    producer: 'Piemonte',
+    vintage: '2021',
+    format: '750 ml',
+    lwin: '1012204-2021-750',
+    channel: 'Italia',
+    avgPrice: 245,
+    bestRetail: 218,
+    retailer: 'Deposito Nizza (TO)',
+    marginPct: 11.0,
+    vsListPct: -4.8,
+    status: 'Disponibile',
+    qty: 27,
+  },
+  {
+    id: 'w5',
+    wine: 'Domaine Leflaive · Puligny-Montrachet 1er Cru',
+    producer: 'Borgogna',
+    vintage: '2020',
+    format: '750 ml',
+    lwin: '1016741-2020-750',
+    channel: 'Aste',
+    avgPrice: 690,
+    bestRetail: 612,
+    retailer: 'Stockholm Fine Auction',
+    marginPct: 11.3,
+    vsListPct: -5.1,
+    status: 'In Verifica Lotto',
+    qty: 4,
+  },
+  {
+    id: 'w6',
+    wine: 'Krug · Grande Cuvée 171ème Édition',
+    producer: 'Champagne',
+    vintage: 'NV',
+    format: '750 ml',
+    lwin: '1011099-NV-750',
+    channel: 'Nordics',
+    avgPrice: 228,
+    bestRetail: 199,
+    retailer: 'Oslo Trade Depot',
+    marginPct: 12.7,
+    vsListPct: -7.0,
+    status: 'Disponibile',
+    qty: 31,
+  },
+];
+
+const PDF_BRANCHES = [
+  {
+    id: 'to-nizza',
+    docName: 'Catalogo_Punti_Vendita_NordOvest_2026.pdf',
+    page: 3,
+    storeName: 'WineSync Hub Torino — Nizza Millefonti',
+    city: 'Torino',
+    region: 'Italia',
+    address: 'Via Nizza 262, 10126 Torino (TO)',
+    coords: '45.0318° N, 7.6644° E',
+    hours: 'Lun–Sab 08:30–19:30',
+    pickupRule: 'Ritiro B2B con documento accisa/P.IVA entro 48h; cella 14°C.',
+    highlights: 'Barolo, Barbaresco, allocazioni Piemonte',
+  },
+  {
+    id: 'mi-brera',
+    docName: 'Catalogo_Punti_Vendita_NordOvest_2026.pdf',
+    page: 7,
+    storeName: 'WineSync Deposito Milano — Brera',
+    city: 'Milano',
+    region: 'Italia',
+    address: 'Via Solferino 18, 20121 Milano (MI)',
+    coords: '45.4757° N, 9.1886° E',
+    hours: 'Lun–Ven 09:00–18:30',
+    pickupRule: 'Ritiro su prenotazione slot; verifica LWIN obbligatoria.',
+    highlights: 'Super Tuscan, Champagne, HORECA',
+  },
+  {
+    id: 'cph-nordhavn',
+    docName: 'Nordic_Bonded_Warehouses_Index.pdf',
+    page: 2,
+    storeName: 'Nordic Bonded Vault — Copenaghen',
+    city: 'Copenaghen',
+    region: 'Nordics',
+    address: 'Fortkaj 30, 2150 Nordhavn',
+    coords: '55.7094° N, 12.6012° E',
+    hours: 'Lun–Ven 08:00–17:00',
+    pickupRule: 'Sdoganamento intra-UE / accisa sospesa per grossisti certificati.',
+    highlights: 'Riesling Mosella, lotti in bond',
+  },
+  {
+    id: 'sth-frihamnen',
+    docName: 'Nordic_Bonded_Warehouses_Index.pdf',
+    page: 5,
+    storeName: 'Stockholm Fine Wine Relay — Frihamnen',
+    city: 'Stoccolma',
+    region: 'Nordics',
+    address: 'Magasin 4, 115 56 Stockholm',
+    coords: '59.3428° N, 18.1282° E',
+    hours: 'Mar–Sab 10:00–18:00',
+    pickupRule: 'Solo ritiro delegato o corriere termico autorizzato.',
+    highlights: 'Borgogna, lotti d’asta verificati',
+  },
+];
+
+const QUICK_PROMPTS = [
+  'Dove si trova il punto vendita a Torino e quali sono gli orari?',
+  'Quali regole di ritiro B2B valgono per Milano Brera?',
+  'Elenca i depositi Nordics con coordinate e accisa.',
+  'C’è una cella a 14°C per il ritiro di Barolo?',
+];
+
+const CODE_SNIPPETS = {
+  nextjs: `// app/api/winesync/match/route.ts — Integrazione Next.js App Router
+import { NextResponse } from 'next/server';
+
+export async function POST(req: Request) {
+  const { items, currency = 'EUR' } = await req.json();
+
+  // Invia il listino del grossista per matching LWIN e calcolo arbitraggio
+  const res = await fetch('https://api.winesync.ai/v1/stock-lists/match', {
+    method: 'POST',
+    headers: {
+      'Authorization': \`Bearer \${process.env.WINESYNC_API_KEY}\`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ items, currency, locale: 'it-IT' }),
+  });
+
+  const data = await res.json();
+  return NextResponse.json({ matches: data.matches, updatedAt: data.timestamp });
+}`,
+  mcp: `// mcp/winesync-server.json — Definizione Tool MCP per agenti esterni
+{
+  "name": "winesync_pdf_store_locator",
+  "version": "1.2.0",
+  "description": "Interroga l'indice PDF dei punti vendita e depositi vinicoli con citazioni di pagina.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "Domanda su città, orari o regole di ritiro" },
+      "region": { "type": "string", "enum": ["Italia", "Nordics", "Tutti"] }
+    },
+    "required": ["query"]
+  }
+}`,
+  webhook: `// Payload Webhook — Alert margine & disponibilità PDF
+{
+  "event": "arbitrage.opportunity.detected",
+  "timestamp": "2026-12-26T18:30:00Z",
+  "payload": {
+    "lwin": "1018821-2022-750",
+    "wine": "Egon Müller · Scharzhofberger Riesling Kabinett 2022",
+    "avgMarketEur": 128.0,
+    "bestRetailEur": 104.0,
+    "deltaPct": -18.8,
+    "branchRef": {
+      "doc": "Nordic_Bonded_Warehouses_Index.pdf",
+      "page": 2,
+      "coords": "55.7094° N, 12.6012° E"
+    }
+  }
+}`,
+};
+
+function buildPdfAgentReply(query) {
+  const q = query.toLowerCase();
+  const matched = PDF_BRANCHES.filter((b) => {
+    if (q.includes('torino') || q.includes('nizza')) return b.id === 'to-nizza';
+    if (q.includes('milano') || q.includes('brera') || q.includes('ritiro')) return b.id === 'mi-brera' || b.id === 'to-nizza';
+    if (q.includes('nordic') || q.includes('copenaghen') || q.includes('stoccolma') || q.includes('accisa')) {
+      return b.region === 'Nordics';
+    }
+    if (q.includes('14°') || q.includes('cella') || q.includes('barolo')) return b.id === 'to-nizza';
+    return true;
+  });
+
+  const targets = matched.length ? matched : PDF_BRANCHES.slice(0, 2);
+
+  if (q.includes('torino') || q.includes('nizza')) {
+    const b = PDF_BRANCHES[0];
+    return {
+      text: `Secondo il catalogo PDF, il punto vendita di Torino si trova in **${b.address}** (${b.coords}). È aperto **${b.hours}**. ${b.pickupRule}`,
+      citations: [`${b.docName} · p. ${b.page}`],
+      highlightedIds: [b.id],
+    };
+  }
+  if (q.includes('nordic') || q.includes('copenaghen') || q.includes('stoccolma') || q.includes('accisa')) {
+    return {
+      text: 'Ho individuato **2 hub Nordics** indicizzati nel PDF: **Copenaghen (Nordhavn)** per accisa sospesa intra-UE e **Stoccolma (Frihamnen)** per lotti d’asta con corriere termico.',
+      citations: targets.map((t) => `${t.docName} · p. ${t.page}`),
+      highlightedIds: targets.map((t) => t.id),
+    };
+  }
+  if (q.includes('ritiro') || q.includes('milano') || q.includes('brera')) {
+    const b = PDF_BRANCHES[1];
+    return {
+      text: `Per **${b.storeName}** (${b.address}), il ritiro richiede prenotazione slot e verifica LWIN. Orari: **${b.hours}**.`,
+      citations: [`${b.docName} · p. ${b.page}`],
+      highlightedIds: [b.id],
+    };
+  }
+
+  return {
+    text: `Ho verificato **${targets.length} sedi** nel catalogo PDF indicizzato. Consulta le citazioni allegate per indirizzi, coordinate GPS e regole di ritiro B2B.`,
+    citations: targets.map((t) => `${t.docName} · p. ${t.page}`),
+    highlightedIds: targets.map((t) => t.id),
+  };
+}
+
+// ============================================================================
+// COMPONENTE PRINCIPALE
+// ============================================================================
+
+export default function App() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Hero interactive preview state
+  const [selectedPreviewId, setSelectedPreviewId] = useState(LIVE_PREVIEW_WINES[0].id);
+  const [customListDiscount, setCustomListDiscount] = useState(0);
+
+  // Market table filters
+  const [channelFilter, setChannelFilter] = useState('Tutti');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [onlyPositiveMargin, setOnlyPositiveMargin] = useState(false);
+
+  // PDF Conversational Agent state
+  const [pdfDrawerOpen, setPdfDrawerOpen] = useState(true);
+  const [highlightedBranchIds, setHighlightedBranchIds] = useState(['to-nizza']);
+  const [chatInput, setChatInput] = useState('');
+  const [messages, setMessages] = useState([
+    {
+      id: 'm-welcome',
+      role: 'assistant',
+      text: 'Ciao! Sono l’**Agente PDF Punti Vendita** di WineSync.ai. Posso rispondere su sedi, orari, coordinate GPS e regole di ritiro B2B citando la pagina esatta del catalogo PDF.',
+      citations: ['Catalogo_Punti_Vendita_NordOvest_2026.pdf · p. 1'],
+    },
+  ]);
+
+  // API / MCP Tabs
+  const [codeTab, setCodeTab] = useState('nextjs');
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  // Demo Modal
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoSent, setDemoSent] = useState(false);
+
+  const previewWine = useMemo(
+    () => LIVE_PREVIEW_WINES.find((w) => w.id === selectedPreviewId) || LIVE_PREVIEW_WINES[0],
+    [selectedPreviewId]
+  );
+
+  const adjustedListPrice = Math.round(previewWine.listPrice * (1 - customListDiscount / 100));
+  const deltaVsListPct = (((previewWine.bestRetail - adjustedListPrice) / adjustedListPrice) * 100).toFixed(1);
+
+  const filteredMarket = useMemo(() => {
+    return MARKET_ROWS.filter((row) => {
+      const matchesChannel = channelFilter === 'Tutti' || row.channel === channelFilter;
+      const matchesQuery =
+        !searchTerm.trim() ||
+        row.wine.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        row.lwin.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        row.retailer.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesMargin = !onlyPositiveMargin || row.marginPct >= 11;
+      return matchesChannel && matchesQuery && matchesMargin;
+    });
+  }, [channelFilter, searchTerm, onlyPositiveMargin]);
+
+  const handleSendQuery = (rawQuery) => {
+    const text = (rawQuery ?? chatInput).trim();
+    if (!text) return;
+
+    const userMsg = { id: `u-${Date.now()}`, role: 'user', text };
+    const reply = buildPdfAgentReply(text);
+    const botMsg = {
+      id: `a-${Date.now() + 1}`,
+      role: 'assistant',
+      text: reply.text,
+      citations: reply.citations,
+    };
+
+    setMessages((prev) => [...prev, userMsg, botMsg]);
+    setHighlightedBranchIds(reply.highlightedIds);
+    setPdfDrawerOpen(true);
+    if (rawQuery === undefined) setChatInput('');
+  };
+
+  const handleCopySnippet = () => {
+    const snippet = CODE_SNIPPETS[codeTab];
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(snippet).catch(() => {});
+    }
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 1800);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FFFFFF] text-[#111827] antialiased selection:bg-[#6B1D2F]/15 selection:text-[#6B1D2F]">
+      {/* 1. TOP NAVIGATION BAR */}
+      <header className="sticky top-0 z-40 bg-[#FFFFFF]/95 backdrop-blur border-b border-[#E5E7EB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <a href="#" className="flex items-center gap-2.5 shrink-0">
+            <span className="w-9 h-9 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] flex items-center justify-center text-[#6B1D2F]">
+              <Wine className="w-4 h-4" />
+            </span>
+            <span className="text-base font-semibold tracking-tight text-[#111827]">
+              WineSync<span className="text-[#6B1D2F]">.ai</span>
+            </span>
+          </a>
+
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#4B5563]">
+            <a href="#mercato" className="hover:text-[#111827] transition-colors">
+              Mercato
+            </a>
+            <a href="#api-mcp" className="hover:text-[#111827] transition-colors">
+              API &amp; MCP
+            </a>
+            <a href="#agente-pdf" className="hover:text-[#111827] transition-colors">
+              Agente PDF
+            </a>
+            <a href="#listini" className="hover:text-[#111827] transition-colors">
+              Listini
+            </a>
+          </nav>
+
+          <div className="hidden md:flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setDemoSent(false);
+                setDemoOpen(true);
+              }}
+              className="px-4 py-2 rounded-lg bg-[#6B1D2F] text-white text-sm font-medium hover:bg-[#541524] transition-colors"
+            >
+              Richiedi Demo
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="md:hidden p-2 rounded-lg border border-[#E5E7EB] text-[#111827]"
+            aria-label="Apri menu"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {mobileOpen && (
+          <div className="md:hidden border-t border-[#E5E7EB] bg-[#FFFFFF] px-4 py-4 space-y-3">
+            <div className="flex flex-col gap-2.5 text-sm font-medium text-[#4B5563]">
+              <a href="#mercato" onClick={() => setMobileOpen(false)} className="py-1">
+                Mercato
+              </a>
+              <a href="#api-mcp" onClick={() => setMobileOpen(false)} className="py-1">
+                API &amp; MCP
+              </a>
+              <a href="#agente-pdf" onClick={() => setMobileOpen(false)} className="py-1">
+                Agente PDF
+              </a>
+              <a href="#listini" onClick={() => setMobileOpen(false)} className="py-1">
+                Listini
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                setDemoSent(false);
+                setDemoOpen(true);
+              }}
+              className="w-full py-2.5 rounded-lg bg-[#6B1D2F] text-white text-sm font-medium"
+            >
+              Richiedi Demo
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* 2. HERO SECTION + INTERACTIVE LIVE MATCHING PREVIEW */}
+      <section id="mercato" className="border-b border-[#E5E7EB] bg-[#FFFFFF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#E5E7EB] bg-[#F8FAFC] text-xs font-medium text-[#4B5563]">
+              <Sparkles className="w-3.5 h-3.5 text-[#6B1D2F]" />
+              Piattaforma ispirata a Wine Labs · Matching LWIN &amp; Agenti PDF
+            </div>
+
+            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#111827] leading-[1.12]">
+              Intelligenza di mercato, matching listini e agente PDF per il vino.
+            </h1>
+
+            <p className="text-base sm:text-lg text-[#4B5563] max-w-2xl leading-relaxed">
+              WineSync.ai allinea cataloghi di grossisti, offerte retail ed aste europee con normalizzazione LWIN,
+              rileva opportunità di margine in tempo reale e risponde su sedi e ritiri direttamente dai PDF indicizzati.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href="#listini"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#6B1D2F] text-white text-sm font-medium hover:bg-[#541524] transition-colors"
+              >
+                Esplora Mercato &amp; Listini
+                <ArrowUpRight className="w-4 h-4" />
+              </a>
+              <a
+                href="#agente-pdf"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] text-[#111827] text-sm font-medium hover:bg-[#F1F5F9] transition-colors"
+              >
+                <FileText className="w-4 h-4 text-[#6B1D2F]" />
+                Prova Agente PDF
+              </a>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#E5E7EB] max-w-xl">
+              <div>
+                <p className="text-xl font-semibold text-[#111827]">98,7%</p>
+                <p className="text-xs text-[#4B5563]">Precisione LWIN/annata</p>
+              </div>
+              <div>
+                <p className="text-xl font-semibold text-[#111827]">140+</p>
+                <p className="text-xs text-[#4B5563]">Feed EU &amp; Nordics</p>
+              </div>
+              <div>
+                <p className="text-xl font-semibold text-[#111827]">MCP + REST</p>
+                <p className="text-xs text-[#4B5563]">Citazioni PDF verificabili</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Live Matching Preview Card */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-5 sm:p-6 space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B1D2F]">
+                    Anteprima Matching Live
+                  </p>
+                  <h2 className="text-sm font-semibold text-[#111827]">Confronto Listino vs Retail</h2>
+                </div>
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-white border border-[#E5E7EB] text-[#4B5563]">
+                  {previewWine.confidence}% match
+                </span>
+              </div>
+
+              {/* Wine selector pills */}
+              <div className="flex flex-wrap gap-1.5">
+                {LIVE_PREVIEW_WINES.map((w) => {
+                  const active = w.id === previewWine.id;
+                  return (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => setSelectedPreviewId(w.id)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
+                        active
+                          ? 'bg-[#6B1D2F] text-white border-[#6B1D2F]'
+                          : 'bg-white text-[#4B5563] border-[#E5E7EB] hover:text-[#111827]'
+                      }`}
+                    >
+                      {w.vintage} · {w.name.split('·')[1]?.trim().slice(0, 14)}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-xl bg-white border border-[#E5E7EB] p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-[#111827]">{previewWine.name}</p>
+                    <p className="text-xs text-[#4B5563]">{previewWine.region}</p>
+                  </div>
+                  <span className="text-[11px] font-mono text-[#4B5563] bg-[#F8FAFC] border border-[#E5E7EB] px-2 py-0.5 rounded">
+                    {previewWine.lwin}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E5E7EB] text-xs">
+                  <div>
+                    <p className="text-[#4B5563]">Annata</p>
+                    <p className="font-semibold text-[#111827]">{previewWine.vintage}</p>
+                  </div>
+                  <div>
+                    <p className="text-[#4B5563]">Formato</p>
+                    <p className="font-semibold text-[#111827]">{previewWine.format}</p>
+                  </div>
+                  <div>
+                    <p className="text-[#4B5563]">Prezzo Medio</p>
+                    <p className="font-semibold text-[#111827]">€{previewWine.avgMarket}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#E5E7EB]">
+                  <div className="rounded-lg bg-[#F8FAFC] p-3 border border-[#E5E7EB]">
+                    <p className="text-[11px] text-[#4B5563]">Listino Grossista</p>
+                    <p className="text-base font-semibold text-[#111827]">€{adjustedListPrice}</p>
+                  </div>
+                  <div className="rounded-lg bg-[#6B1D2F]/5 p-3 border border-[#6B1D2F]/20">
+                    <p className="text-[11px] text-[#6B1D2F] font-medium">Miglior Retail</p>
+                    <p className="text-base font-semibold text-[#6B1D2F]">€{previewWine.bestRetail}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <span className="text-[#4B5563] truncate pr-2">{previewWine.source}</span>
+                  <span className="font-semibold text-[#6B1D2F] shrink-0">
+                    Delta vs listino: {Number(deltaVsListPct) > 0 ? `+${deltaVsListPct}%` : `${deltaVsListPct}%`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Discount simulator */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-[#4B5563]">
+                  <label htmlFor="discount-slider">Simula sconto listino grossista</label>
+                  <span className="font-mono font-medium text-[#111827]">-{customListDiscount}%</span>
+                </div>
+                <input
+                  id="discount-slider"
+                  type="range"
+                  min={0}
+                  max={18}
+                  step={1}
+                  value={customListDiscount}
+                  onChange={(e) => setCustomListDiscount(Number(e.target.value))}
+                  className="w-full accent-[#6B1D2F] cursor-pointer"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. INTERACTIVE MARKET & ARBITRAGE COMPARISON TABLE */}
+      <section id="listini" className="border-b border-[#E5E7EB] bg-[#F8FAFC] py-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#6B1D2F]">
+                Mercato &amp; Arbitraggio
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#111827]">
+                Confronto prezzi retail, aste e listini B2B
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {['Tutti', 'Italia', 'Nordics', 'Enoteche', 'Aste'].map((ch) => (
+                <button
+                  key={ch}
+                  type="button"
+                  onClick={() => setChannelFilter(ch)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    channelFilter === ch
+                      ? 'bg-[#111827] text-white border-[#111827]'
+                      : 'bg-white text-[#4B5563] border-[#E5E7EB] hover:text-[#111827]'
+                  }`}
+                >
+                  {ch}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Cerca etichetta, LWIN o punto vendita..."
+                className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] placeholder:text-[#4B5563]/70 focus:outline-none focus:border-[#6B1D2F]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setOnlyPositiveMargin((v) => !v)}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-medium transition-colors ${
+                onlyPositiveMargin
+                  ? 'border-[#6B1D2F] bg-[#6B1D2F]/10 text-[#6B1D2F]'
+                  : 'border-[#E5E7EB] bg-white text-[#4B5563]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              Margine &ge; 11%
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-[#E5E7EB] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
+                    <th className="py-3 px-4">Vino &amp; LWIN</th>
+                    <th className="py-3 px-4">Annata</th>
+                    <th className="py-3 px-4">Formato</th>
+                    <th className="py-3 px-4 text-right">Prezzo Medio</th>
+                    <th className="py-3 px-4 text-right">Miglior Retail</th>
+                    <th className="py-3 px-4 text-right">Margine / Delta</th>
+                    <th className="py-3 px-4">Stato Stock</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5E7EB]">
+                  {filteredMarket.map((row) => (
+                    <tr key={row.id} className="hover:bg-[#F8FAFC]/80 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <p className="font-medium text-[#111827]">{row.wine}</p>
+                        <p className="text-xs text-[#4B5563]">
+                          {row.retailer} · <span className="font-mono">{row.lwin}</span>
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-xs text-[#111827]">{row.vintage}</td>
+                      <td className="py-3.5 px-4 text-xs text-[#4B5563]">{row.format}</td>
+                      <td className="py-3.5 px-4 text-right font-mono text-[#111827]">€{row.avgPrice}</td>
+                      <td className="py-3.5 px-4 text-right font-mono font-medium text-[#111827]">€{row.bestRetail}</td>
+                      <td className="py-3.5 px-4 text-right">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#6B1D2F]/10 text-[#6B1D2F]">
+                          +{row.marginPct}% ({row.vsListPct}%)
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[#111827]">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              row.status === 'Disponibile' ? 'bg-emerald-600' : 'bg-[#6B1D2F]'
+                            }`}
+                          />
+                          {row.status} ({row.qty})
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredMarket.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-8 px-4 text-center text-sm text-[#4B5563]">
+                        Nessun risultato per i filtri selezionati.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. INTERACTIVE PDF STORE-LOCATOR CONVERSATIONAL AGENT */}
+      <section id="agente-pdf" className="border-b border-[#E5E7EB] bg-[#FFFFFF] py-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#6B1D2F]">
+                RAG Documentale con Citazioni
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#111827]">
+                Agente PDF Punti Vendita
+              </h2>
+              <p className="text-sm text-[#4B5563] mt-1 max-w-2xl">
+                Chiedi indirizzi, orari, coordinate GPS o regole di ritiro B2B: l’agente risponde ancorando ogni risposta alle pagine del catalogo PDF.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPdfDrawerOpen((v) => !v)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] text-xs font-medium text-[#111827] hover:bg-[#F1F5F9] self-start md:self-auto"
+            >
+              <BookOpen className="w-4 h-4 text-[#6B1D2F]" />
+              {pdfDrawerOpen ? 'Nascondi Indice PDF' : 'Apri Indice PDF & Sedi'}
+            </button>
+          </div>
+
+          <div className={`grid grid-cols-1 ${pdfDrawerOpen ? 'lg:grid-cols-12' : 'lg:grid-cols-1'} gap-6`}>
+            {/* Chat Pane */}
+            <div className={`${pdfDrawerOpen ? 'lg:col-span-7' : 'lg:col-span-12'} rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] flex flex-col overflow-hidden`}>
+              <div className="px-4 py-3 border-b border-[#E5E7EB] bg-white flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-medium text-[#111827]">
+                  <MessageSquare className="w-4 h-4 text-[#6B1D2F]" />
+                  Chat Catalogo Sedi (PDF Grounded)
+                </div>
+                <span className="text-[11px] font-mono text-[#4B5563]">2 PDF indicizzati</span>
+              </div>
+
+              {/* Prompt chips */}
+              <div className="px-4 py-2.5 border-b border-[#E5E7EB] bg-[#F8FAFC] flex flex-wrap gap-1.5">
+                {QUICK_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => handleSendQuery(prompt)}
+                    className="text-xs px-2.5 py-1 rounded-full bg-white border border-[#E5E7EB] text-[#4B5563] hover:border-[#6B1D2F] hover:text-[#6B1D2F] transition-colors"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+
+              {/* Messages */}
+              <div className="p-4 space-y-3 max-h-[360px] overflow-y-auto flex-1">
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed border ${
+                        msg.role === 'user'
+                          ? 'bg-[#6B1D2F] text-white border-[#6B1D2F]'
+                          : 'bg-white text-[#111827] border-[#E5E7EB]'
+                      }`}
+                    >
+                      <p>{msg.text.replace(/\*\*/g, '')}</p>
+                      {msg.citations && msg.citations.length > 0 && (
+                        <div className="mt-2 pt-2 border-t border-[#E5E7EB] flex flex-wrap gap-1.5">
+                          {msg.citations.map((c) => (
+                            <span
+                              key={c}
+                              className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-[#F8FAFC] text-[#6B1D2F] border border-[#E5E7EB]"
+                            >
+                              <FileText className="w-3 h-3" />
+                              {c}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendQuery();
+                }}
+                className="p-3 border-t border-[#E5E7EB] bg-white flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Chiedi su sedi, orari, coordinate o ritiro B2B..."
+                  className="flex-1 px-3 py-2 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] text-sm text-[#111827] focus:outline-none focus:border-[#6B1D2F]"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#6B1D2F] text-white text-sm font-medium hover:bg-[#541524] transition-colors"
+                >
+                  <Send className="w-4 h-4" />
+                  Invia
+                </button>
+              </form>
+            </div>
+
+            {/* Toggleable PDF Catalog / Branch Index Drawer */}
+            {pdfDrawerOpen && (
+              <div className="lg:col-span-5 rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E5E7EB]">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-[#6B1D2F]" />
+                    <h3 className="text-sm font-semibold text-[#111827]">Indice PDF Punti Vendita</h3>
+                  </div>
+                  <span className="text-[11px] text-[#4B5563]">Fonti citate evidenziate</span>
+                </div>
+
+                <div className="space-y-3">
+                  {PDF_BRANCHES.map((branch) => {
+                    const isCited = highlightedBranchIds.includes(branch.id);
+                    return (
+                      <div
+                        key={branch.id}
+                        className={`rounded-xl border p-3.5 transition-colors ${
+                          isCited
+                            ? 'border-[#6B1D2F] bg-[#6B1D2F]/5'
+                            : 'border-[#E5E7EB] bg-[#F8FAFC]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-semibold text-[#111827]">{branch.storeName}</p>
+                            <p className="text-xs text-[#4B5563] mt-0.5">{branch.address}</p>
+                          </div>
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-[#E5E7EB] text-[#6B1D2F] shrink-0">
+                            p. {branch.page}
+                          </span>
+                        </div>
+
+                        <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#4B5563]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-[#6B1D2F] shrink-0" />
+                            <span className="font-mono">{branch.coords}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-[#6B1D2F] shrink-0" />
+                            <span>{branch.hours}</span>
+                          </span>
+                        </div>
+
+                        <p className="mt-2 text-xs text-[#111827]/85">{branch.pickupRule}</p>
+                        <p className="mt-1 text-[11px] font-mono text-[#4B5563] truncate">{branch.docName}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. API, MCP & NEXT.JS INTEGRATION SECTION */}
+      <section id="api-mcp" className="border-b border-[#E5E7EB] bg-[#F8FAFC] py-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#6B1D2F]">
+                Integrazione Sviluppatori
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#111827]">
+                Next.js App Router, MCP Tool &amp; Webhook
+              </h2>
+            </div>
+
+            <div className="inline-flex rounded-lg border border-[#E5E7EB] bg-white p-1">
+              {[
+                { id: 'nextjs', label: 'Next.js Client', icon: Code2 },
+                { id: 'mcp', label: 'MCP Tool', icon: Layers },
+                { id: 'webhook', label: 'Webhook JSON', icon: ShieldCheck },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = codeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setCodeTab(tab.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                      active ? 'bg-[#6B1D2F] text-white' : 'text-[#4B5563] hover:text-[#111827]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-[#E5E7EB] bg-[#F8FAFC] flex items-center justify-between">
+              <span className="text-xs font-mono text-[#4B5563]">
+                {codeTab === 'nextjs'
+                  ? 'app/api/winesync/match/route.ts'
+                  : codeTab === 'mcp'
+                  ? 'mcp/winesync-server.json'
+                  : 'webhooks/arbitrage-opportunity.json'}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopySnippet}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#E5E7EB] bg-white text-xs font-medium text-[#111827] hover:bg-[#F1F5F9]"
+              >
+                {copiedCode ? <Check className="w-3.5 h-3.5 text-[#6B1D2F]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedCode ? 'Copiato' : 'Copia'}
+              </button>
+            </div>
+            <pre className="p-4 sm:p-5 overflow-x-auto text-xs sm:text-[13px] font-mono leading-relaxed text-[#111827]">
+              <code>{CODE_SNIPPETS[codeTab]}</code>
+            </pre>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. FOOTER + ITALIAN DISCLAIMER */}
+      <footer className="bg-[#FFFFFF] py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] flex items-center justify-center text-[#6B1D2F]">
+                <Wine className="w-4 h-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-[#111827]">WineSync.ai</p>
+                <p className="text-xs text-[#4B5563]">Market Intelligence &amp; PDF Store Locator</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDemoSent(false);
+                setDemoOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] text-xs font-medium text-[#111827] hover:border-[#6B1D2F]"
+            >
+              Richiedi Demo
+              <ChevronRight className="w-3.5 h-3.5 text-[#6B1D2F]" />
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3 flex items-start gap-2.5 text-xs text-[#4B5563]">
+            <AlertCircle className="w-4 h-4 text-[#6B1D2F] shrink-0 mt-0.5" />
+            <p>
+              <strong className="text-[#111827]">Avviso illustrativo:</strong> i prezzi di mercato, i margini di arbitraggio,
+              i codici LWIN e le voci dell’indice PDF dei punti vendita presenti in questa interfaccia sono dati fittizi (mock)
+              a scopo dimostrativo e non costituiscono quotazione commerciale o consulenza fiscale/accisa.
+            </p>
+          </div>
+        </div>
+      </footer>
+
+      {/* REQUEST DEMO MODAL */}
+      {demoOpen && (
+        <div className="fixed inset-0 z-50 bg-[#111827]/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B1D2F]">
+                  WineSync.ai Enterprise
+                </p>
+                <h3 className="text-lg font-semibold text-[#111827]">Richiedi una Demo</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDemoOpen(false)}
+                className="p-1.5 rounded-lg text-[#4B5563] hover:bg-[#F8FAFC]"
+                aria-label="Chiudi modale"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {demoSent ? (
+              <div className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 space-y-3">
+                <p className="text-sm font-medium text-[#111827]">Richiesta registrata.</p>
+                <p className="text-xs text-[#4B5563]">
+                  Ti invieremo le credenziali sandbox per Next.js, MCP e indicizzazione PDF entro 24 ore lavorative.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDemoOpen(false)}
+                  className="w-full py-2 rounded-lg bg-[#6B1D2F] text-white text-sm font-medium"
+                >
+                  Chiudi
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setDemoSent(true);
+                }}
+                className="space-y-3"
+              >
+                <div>
+                  <label className="block text-xs font-medium text-[#111827] mb-1">Nome e Cognome</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Giulia Ferretti"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-[#6B1D2F]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#111827] mb-1">Email Aziendale</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="acquisti@enotecatorino.it"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] text-sm focus:outline-none focus:border-[#6B1D2F]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#111827] mb-1">Canale Principale</label>
+                  <select className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] bg-white text-sm focus:outline-none focus:border-[#6B1D2F]">
+                    <option>Grossista Vino — Italia &amp; UE</option>
+                    <option>Importatore / Deposito Nordics</option>
+                    <option>Gruppo Enoteche &amp; HORECA</option>
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-lg bg-[#6B1D2F] text-white text-sm font-medium hover:bg-[#541524] transition-colors"
+                >
+                  Invia Richiesta Demo
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+```
